@@ -128,12 +128,10 @@ After user approval of the commit message:
 #### Trivial PRs
 
 ```markdown
-## Summary
-
 <1-2 sentences: what changed and why>
 ```
 
-That's it. No diagrams, no blast radius, no test plan for a dep bump or typo fix.
+That's it. No `## Summary` heading — a single sentence under a heading reads like a form being filled out, not a dev writing. No diagrams, no blast radius, no test plan for a dep bump or typo fix.
 
 #### Standard PRs
 
