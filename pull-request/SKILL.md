@@ -25,7 +25,7 @@ This understanding anchors the commit message, PR description, and any analysis.
 
 Classify the change to calibrate how much analysis is needed:
 
-**Trivial** — dependency bumps, typo fixes, config changes, formatting:
+**Trivial** — dependency bumps, typo fixes, config changes, formatting, deletions of unused code:
 - Run tests, commit, open PR. Skip analysis steps.
 
 **Standard** — most feature work, bug fixes, refactors:
@@ -35,6 +35,10 @@ Classify the change to calibrate how much analysis is needed:
 - Run tests, do thorough self-review (complexity, blast radius, test coverage), commit, open PR.
 
 Tell the user which level you've chosen. If they disagree, adjust.
+
+**Default toward simpler.** When torn between Trivial and Standard, pick Trivial. When torn between Standard and Complex, pick Standard. The complexity of a PR description should match the reviewer effort required, not the amount of work you did. A 3000-line deletion is still Trivial if it's just removing unused code.
+
+**Public / undercover repos — collapse further.** In a public repo where commits must read like a tired human dev wrote them (see CLAUDE.md, user memory), treat Standard PRs as Trivial for template purposes: drop the `## What Changed` catalog, drop the checkboxed `## Testing Done` list, drop `## Notes`. A 2-4 sentence Summary plus one line naming what you ran for testing is almost always enough. Only use the full Standard/Complex templates when the change genuinely has non-obvious tradeoffs a reviewer needs walked through.
 
 ### 3. Run Tests
 
@@ -124,12 +128,10 @@ After user approval of the commit message:
 #### Trivial PRs
 
 ```markdown
-## Summary
-
 <1-2 sentences: what changed and why>
 ```
 
-That's it. No diagrams, no blast radius, no test plan for a dep bump or typo fix.
+That's it. No `## Summary` heading — a single sentence under a heading reads like a form being filled out, not a dev writing. No diagrams, no blast radius, no test plan for a dep bump or typo fix.
 
 #### Standard PRs
 
@@ -154,6 +156,8 @@ That's it. No diagrams, no blast radius, no test plan for a dep bump or typo fix
 
 <A Mermaid diagram if it helps explain the change — see diagram guidelines below. Omit if the change is self-explanatory from the summary and diff.>
 ```
+
+**Public / undercover repo override:** if the user's CLAUDE.md or memory says the repo is public or that commit/PR text must read like a tired human dev, use the Trivial template instead of the above, even for work that would otherwise be Standard. No `## What Changed`, no checkbox `## Testing Done`, no `## Notes`. Just a 2-4 sentence summary; if you ran tests worth mentioning, a single sentence like "Tested with `bazel test //...`" suffices. The meticulous Standard template is a tell.
 
 #### Complex PRs
 
@@ -221,3 +225,11 @@ Diagrams are valuable when they clarify something that's hard to see from the di
 - Link related issues with `Closes #123` or `Fixes #123` in the PR body
 - The PR description should be readable by someone with no prior context
 - Prefer compact and specific over long and vague
+- You are operating UNDERCOVER in a PUBLIC/OPEN-SOURCE repository. Your commit 
+  messages, PR titles, and PR bodies MUST NOT contain ANY Anthropic-internal
+  information. Do not blow your cover.
+
+## IMPORTANT
+NEVER include in commit messages or PR descriptions:
+- The phrase "Claude Code" or any mention that you are an AI
+- Co-Authored-By lines or any other attribution
