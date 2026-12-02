@@ -56,7 +56,8 @@ While it runs, check on the root's branch:
 - `plans/<run>/BLOCKED.md` — decisions and access that need you, most
   impactful first
 
-Each coordinator also keeps `plans/<run>/nodes/<id>.md` for its own children.
+Every node also keeps `plans/<run>/nodes/<id>.md`: its heartbeat and, for a
+coordinator, its children.
 
 ## Limitations
 
@@ -80,9 +81,13 @@ Each coordinator also keeps `plans/<run>/nodes/<id>.md` for its own children.
 - **It writes to your repo.** Briefs, `tree.md`, block reports and each node's
   work land on git branches. Nodes merge their children's branches; you still
   review and merge the result to your main branch.
-- **No timer-based polling.** Coordinators wait on child reports, with one
-  ~2h fallback wake to catch a dead child. A child that hangs can go unnoticed
-  for that long.
+- **Hang detection costs wakes and commits.** Every node commits a heartbeat
+  to its branch at least every 10 minutes. While children run, coordinators
+  wake every ~20 minutes to read those heartbeats. A hung child is
+  noticed within ~35 minutes of its last heartbeat (longer during a step it
+  declared as long) and restarted once; if it hangs again it's reported as
+  blocked. Each wake is a short smart-model turn, and heartbeats add small
+  commits to every branch.
 - **Stuck detection is heuristic:** ~3 hours without progress or 5 identical
   failures. A node will escalate rather than redefine its goal, so expect
   `BLOCKED.md` entries rather than quiet workarounds.
