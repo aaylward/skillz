@@ -9,6 +9,7 @@ Every node in an impact-plan run follows this file. You were spawned with a
 Node:       <id, e.g. root / 2 / 2.3>
 Role:       coordinator | executor
 Brief:      <path to the brief, on branch X>
+Run dir:    <plans/<run>/ — where this file and all run state live>
 Parent:     <session id or "user">
 Goal:       <one sentence>
 Check:      <command/test/query that passes only when the goal is met>
@@ -23,6 +24,8 @@ easier check, or decide a different goal would be better. If they are wrong,
 unreachable, or in conflict, that is a blocker: escalate it (below). Only the
 node that wrote a contract can change it, and the root's contract (the brief)
 only changes when the user says so. Guardrails can be tightened, never loosened.
+
+Paths below are relative to the **Run dir**.
 
 ## Executor
 
@@ -51,9 +54,12 @@ Turns its goal into ≤5 children. Smart model.
 3. **Order.** Write the sibling dependencies down (`3 depends on 1`). Start
    everything with no unmet dependency at once; start the rest as their
    dependencies report done. No cycles.
-4. **Record** the tree in `plans/<slug>/tree.md` on your branch: id, role,
+4. **Record** your children in `nodes/<your-id>.md` on your branch: id, role,
    goal, status (`pending | running | done | blocked`), branch, and the last
-   report. This file is what the user reads when they come back.
+   report. Only write your own node file, so merges up the tree never
+   conflict. The **root** also keeps `tree.md`: the whole tree, updated from
+   every report that reaches it. That is what the user reads when they come
+   back.
 5. **Wait on events**, not a timer: children's reports wake you. Set one
    long fallback wake (≈2h) only to catch a child that died silently; on it,
    check each running child, and treat one with no progress as stuck.
@@ -73,8 +79,8 @@ only who spawns changes.
 1. **Plan the whole tree up front.** Decompose recursively yourself, ≤5
    children per node, down to executors, within the depth budget. Write every
    node's contract into `tree.md` before spawning anything.
-2. **Executors**: spawn each as a subagent (cheaper model) once its
-   dependencies are done. Independent ones run in parallel.
+2. **Executors**: spawn each as a subagent (cheaper model, its own worktree)
+   once its dependencies are done. Independent ones run in parallel.
 3. **Coordinator nodes**: when all of a node's children are done, spawn one
    subagent for that node (smart model) to merge its children's branches, run
    the node's Check, and fix integration breakage. It doesn't spawn anything;
@@ -97,7 +103,7 @@ same way.
 
 When stuck, first try once to unblock within your contract (different
 approach, smaller step, ask a sibling's output). Then write
-`plans/<slug>/blocked/<node-id>.md`:
+`blocked/<node-id>.md`:
 
 ```markdown
 # Blocked: <node id> — <goal>
@@ -116,7 +122,7 @@ guess past the block and don't redefine the goal to get around it.
 contract (re-split, provide info, re-order). Otherwise it adds its own context
 and escalates further, while siblings with no dependency on the blocked node
 keep running. The root collects unresolved blocks into
-`plans/<slug>/BLOCKED.md` (most impactful first: what each blocks, measured
+`BLOCKED.md` (most impactful first: what each blocks, measured
 against the brief's Impact table) for the user.
 
 ## Reporting

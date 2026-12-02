@@ -69,6 +69,7 @@ For the primary beneficiary:
   these. Typical: latency, error rate, cost, other user segments, API
   compatibility, test time, on-call load. Each gets a tolerance ("p95 +≤5%",
   "zero breaking changes").
+
 If none of this is measurable even in principle, the goal is wrong or the
 beneficiary is wrong. Go back to step 2 once before accepting it.
 
@@ -125,7 +126,10 @@ When they differ cosmetically, pick and say so.
 ## 6. Stop and kill criteria
 
 - **Done**: metric hits target, or the leading indicator does and the real
-  metric is scheduled to be checked (by whom, when).
+  metric is scheduled to be checked (by whom, when). If the primary metric
+  can't be read before the run ends, the root's Check is the leading
+  indicator plus guardrails, and the lagging check is handed to the user as
+  a follow-up, not left for the coordinator to wait on.
 - **Stop early**: what result would show the approach is wrong? (e.g. the
   first 20% of the migration shows no build-time change.) The coordinator
   needs permission to stop, not just to finish.
@@ -135,9 +139,11 @@ When they differ cosmetically, pick and say so.
 
 ## 7. Write the brief
 
-Write to `plans/<yyyy-mm-dd>-<slug>.md` in the working repo unless the project
-has a convention for plans. Show the user the path and the one-sentence
-outcome; don't paste the whole brief back.
+Pick a run id, `<run>` = `<yyyy-mm-dd>-<slug>`. Write the brief to
+`plans/<run>.md` in the working repo unless the project has a convention for
+plans; everything the run produces goes under the run dir `plans/<run>/`.
+Show the user the path and the one-sentence outcome; don't paste the whole
+brief back.
 
 ```markdown
 # <title>
@@ -180,8 +186,9 @@ Models: coordinators <smart model> · executors <cheaper model>
 - OPEN: <... — who answers it>
 
 ## Instructions to the coordinator
-Follow `.claude/skills/impact-plan/coordinator.md`. This brief is the root
-contract: Goal = Outcome, Check = the Impact table and guardrails. Phase 0
+Follow `plans/<run>/coordinator.md`. Run dir: `plans/<run>/`. This brief is
+the root contract: Goal = Outcome, Check = the Impact table and guardrails
+(the Leading row if the Primary metric shows only after the run). Phase 0
 (if any) is the first child, and nothing else starts until its gate passes.
 Every node names the metric it moves or the guardrail it protects; work that
 does neither is cut. Report against the Impact table, not task completion.
@@ -193,18 +200,23 @@ interview isn't done.
 ## 8. Launch
 
 Show the user the brief's outcome, budget and models, and get an explicit go:
-the run spawns long-lived, paid sessions. Then commit the brief to a branch and
-spawn the root coordinator with the root contract from `coordinator.md`.
+the run spawns long-lived, paid sessions. Then copy this skill's
+`coordinator.md` to `plans/<run>/coordinator.md`, commit it with the brief to
+a branch, and spawn the root coordinator with the root contract from it.
+Nodes read the protocol from the run dir, so every session can find it and
+the run keeps the version it started with.
 
 - **Cloud** (`create_session` available): one session per node, `model` set
   by role. Nodes outlive this conversation, can spawn their own children, and
   report up with `send_message`. Pass each child its contract, the brief path,
   and the parent's session id.
-- **Local** (Agent tool only): one subagent per node with `model` set by role.
-  Before planning, probe once: spawn a cheap subagent whose only job is to
-  spawn one sub-subagent and report whether it could. If it can't, run in
+- **Local** (Agent tool only): one subagent per node with `model` set by role
+  and `isolation: "worktree"`, so parallel nodes don't check out branches in
+  the same working tree. Before planning, probe once: spawn a cheap subagent
+  whose only job is to spawn one sub-subagent and report whether it could. If it can't, run in
   **flat mode** (`coordinator.md`): the root plans the whole tree itself and is
   the only node that spawns. Tell the user which mode the run is in.
 
-Then tell the user where to look on return: `plans/<slug>/tree.md` for status,
-`plans/<slug>/BLOCKED.md` for what needs them.
+Then tell the user where to look on return, on the root's branch:
+`plans/<run>/tree.md` for status, `plans/<run>/BLOCKED.md` for what needs
+them.

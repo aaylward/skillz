@@ -18,7 +18,7 @@ split up. A coordinator optimizes whatever it's told success is; if that's
 Copy the directory into a skills folder:
 
 ```bash
-# per project (recommended, see Limitations)
+# per project
 cp -r impact-plan <repo>/.claude/skills/
 
 # or for all projects
@@ -40,19 +40,23 @@ for ..." on a large task. Claude will:
      become a gated phase 0)
    - scope changes: what to cut, what to add, a better framing if there is one
    - done, stop-early, and budget (wall time, max depth, spawn cap)
-3. Write the brief to `plans/<yyyy-mm-dd>-<slug>.md`.
+3. Write the brief to `plans/<run>.md`, where `<run>` is
+   `<yyyy-mm-dd>-<slug>`.
 4. Show you the outcome, budget and models, and **wait for an explicit go**.
-5. Commit the brief to a branch and launch the root coordinator.
+5. Copy `coordinator.md` into `plans/<run>/`, commit it with the brief to a
+   branch, and launch the root coordinator.
 
 Say "just do it" at any point to skip the rest of the interview; remaining
 fields are filled with best guesses marked `ASSUMED`. You can also stop after
 step 3 and use the brief by hand.
 
-While it runs, check:
+While it runs, check on the root's branch:
 
-- `plans/<slug>/tree.md` — every node's goal, status, branch and last report
-- `plans/<slug>/BLOCKED.md` — decisions and access that need you, most
+- `plans/<run>/tree.md` — every node's goal, status, branch and last report
+- `plans/<run>/BLOCKED.md` — decisions and access that need you, most
   impactful first
+
+Each coordinator also keeps `plans/<run>/nodes/<id>.md` for its own children.
 
 ## Limitations
 
@@ -73,11 +77,6 @@ While it runs, check:
 - **Recursive, long-lived runs need cloud sessions.** That path assumes
   `create_session` and `send_message` tools are available. Without them, the
   local/flat path is the only option.
-- **The brief points at `.claude/skills/impact-plan/coordinator.md`.** Nodes
-  read the protocol from that repo-relative path. If you installed the skill
-  only in `~/.claude/skills/`, child sessions (especially cloud ones, which
-  only see the repo) won't find it. Install it per project, or edit the path
-  in the brief before launching.
 - **It writes to your repo.** Briefs, `tree.md`, block reports and each node's
   work land on git branches. Nodes merge their children's branches; you still
   review and merge the result to your main branch.
