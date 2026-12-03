@@ -34,6 +34,7 @@ One task, one check. Cheaper model.
 Loop: do the work → run the Check → read the failure → fix → repeat. Commit
 to your branch as you go. Finish when the Check passes and the guardrails
 hold. Report to the parent with the branch, head commit, and the Check output.
+Keep your heartbeat current (**Heartbeat**, below).
 
 Don't spawn anything. If the task turns out to need decomposition, that's a
 blocker (`needs-split`) and goes to the parent.
@@ -60,9 +61,10 @@ Turns its goal into ≤5 children. Smart model.
    conflict. The **root** also keeps `tree.md`: the whole tree, updated from
    every report that reaches it. That is what the user reads when they come
    back.
-5. **Wait on events**, not a timer: children's reports wake you. Set one
-   long fallback wake (≈2h) only to catch a child that died silently; on it,
-   check each running child, and treat one with no progress as stuck.
+5. **Wait on events**: children's reports wake you. While any child is
+   running, also set a fallback wake every ~20 minutes, used only for the
+   heartbeat check (**Heartbeat**, below). Keep your own heartbeat current
+   too.
 6. **Integrate.** Merge done children's branches into yours, run your own
    Check, fix integration breakage yourself (or with one new executor).
    Done when your Check passes → report up.
@@ -74,7 +76,8 @@ Turns its goal into ≤5 children. Smart model.
 
 When nodes can't spawn their own children, the root does every node's
 planning and spawning. The tree, contracts, roles and rules are the same;
-only who spawns changes.
+only who spawns changes. The root also does the heartbeat check for every
+running node.
 
 1. **Plan the whole tree up front.** Decompose recursively yourself, ≤5
    children per node, down to executors, within the depth budget. Write every
@@ -94,6 +97,35 @@ only who spawns changes.
    front (a node's split depends on what an earlier node finds), plan that
    subtree when its prerequisite reports done, and update `tree.md`.
 
+## Heartbeat
+
+A hung node can't say it's hung, so its parent checks a file instead of
+waiting for a message. Messages would wake the parent each time; a file costs
+nothing until the parent reads it.
+
+- **Every node** keeps a heartbeat line at the top of `nodes/<id>.md`:
+  `Heartbeat: <now> · <what you're doing> · next by <time>`. Update and
+  commit it at least every 10 minutes of work, and push it if your parent
+  isn't on this machine. "Next by" is normally 15 minutes ahead. Before one
+  long step (a 40-minute test suite), set it to the step's expected end plus
+  10 minutes.
+- **On each fallback wake**, the parent reads every running child's
+  heartbeat from the child's branch (`git show <branch>:<run dir>/nodes/<id>.md`,
+  after `git fetch` if the child is remote) and does nothing else unless one
+  is past its "next by". Each wake is a smart-model turn, so keep it to that
+  read.
+- **Past "next by"**, the child is presumed hung. Check once directly: is
+  the session or subagent still running, and does it answer a one-line ping?
+  If not, restart it once on the same branch with the same contract; its
+  committed work carries over. If the restart also misses its "next by",
+  write `blocked/<child-id>.md` (kind `hung`, with both timestamps) and
+  handle it like any other block.
+
+A hung child is caught within about 35 minutes of its last heartbeat,
+instead of up to 2 hours. A heartbeat shows a node is alive, not that it's
+making progress; a node that is alive but going in circles is caught by
+**Stuck**.
+
 ## Stuck
 
 Progress means your Check output changed for the better, or a child finished.
@@ -107,7 +139,7 @@ approach, smaller step, ask a sibling's output). Then write
 
 ```markdown
 # Blocked: <node id> — <goal>
-Kind: decision | access | missing-info | contract-wrong | needs-split
+Kind: decision | access | missing-info | contract-wrong | needs-split | hung
 Since: <timestamp>
 Tried: <each approach, one line, with the evidence it failed>
 Need: <the one thing that would unblock this, stated as a question>
